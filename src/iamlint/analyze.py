@@ -39,6 +39,10 @@ IGNORE_FILE = ".iamlint-ignore"
 class Options:
     min_severity: str = INFO
     ignore: set[str] = field(default_factory=set)
+    # Rules exempted by .iamlint-ignore are scoped to the file whose path
+    # matched the pattern. --ignore stays global; these two must not share a
+    # set, or one lab exemption silences the same rule in every policy.
+    ignore_by_path: dict[str, set[str]] = field(default_factory=dict)
     only: set[str] = field(default_factory=set)  # categories
     skip: set[str] = field(default_factory=set)  # categories
     graph: bool = True
@@ -47,6 +51,9 @@ class Options:
 
     def kept(self, finding: Finding) -> bool:
         if self.ignore and finding.rule in self.ignore:
+            return False
+        scoped = self.ignore_by_path.get(finding.file.replace(os.sep, "/"), set())
+        if finding.rule in scoped:
             return False
         if SEVERITY_RANK.get(finding.severity, 0) > SEVERITY_RANK.get(self.min_severity, 0):
             return False
@@ -94,11 +101,15 @@ def load_ignore_file(path: str) -> set[str]:
     return found
 
 
-def ignore_for(paths: list[str], ignore_file: str = IGNORE_FILE) -> set[str]:
-    """Ignore entries whose path glob matches any analysed file."""
+def ignore_map(paths: list[str], ignore_file: str = IGNORE_FILE) -> dict[str, set[str]]:
+    """``.iamlint-ignore`` rules, keyed by the file each pattern matched.
+
+    The path glob is a scope, not a hint: ``lab/*.json IAM001`` exempts that
+    rule in the lab and nowhere else.
+    """
+    mapping: dict[str, set[str]] = {}
     if not os.path.isfile(ignore_file):
-        return set()
-    out: set[str] = set()
+        return mapping
     with open(ignore_file, encoding="utf-8") as fh:
         for raw in fh:
             line = raw.split("#", 1)[0].strip()
@@ -108,11 +119,25 @@ def ignore_for(paths: list[str], ignore_file: str = IGNORE_FILE) -> set[str]:
             if len(parts) < 2:
                 continue
             pattern = parts[0]
-            if any(fnmatch(p.replace(os.sep, "/"), pattern) or fnmatch(os.path.basename(p), pattern) for p in paths):
-                for name in parts[1].split(","):
-                    rule_id = name.strip().upper()
-                    if rule_id in RULES:
-                        out.add(rule_id)
+            rules = {
+                name.strip().upper()
+                for name in parts[1].split(",")
+                if name.strip().upper() in RULES
+            }
+            if not rules:
+                continue
+            for path in paths:
+                norm = path.replace(os.sep, "/")
+                if fnmatch(norm, pattern) or fnmatch(os.path.basename(path), pattern):
+                    mapping.setdefault(norm, set()).update(rules)
+    return mapping
+
+
+def ignore_for(paths: list[str], ignore_file: str = IGNORE_FILE) -> set[str]:
+    """Union of all per-file ignores (public helper, not used as a global filter)."""
+    out: set[str] = set()
+    for rules in ignore_map(paths, ignore_file).values():
+        out |= rules
     return out
 
 
@@ -178,11 +203,10 @@ def analyze_paths(paths: list[str], options: Options | None = None) -> Report:
     opts = options or Options()
     files = collect_paths(paths, follow_dirs=opts.follow_dirs)
     if files:
-        merged = set(opts.ignore)
-        merged |= ignore_for(files)
         opts = Options(
             min_severity=opts.min_severity,
-            ignore=merged,
+            ignore=set(opts.ignore),  # --ignore is global; file ignores are not
+            ignore_by_path=ignore_map(files),
             only=set(opts.only),
             skip=set(opts.skip),
             graph=opts.graph,

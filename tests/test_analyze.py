@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from helpers import doc, dumps, one, scan, statement
 
-from iamlint.analyze import Options, analyze_paths, analyze_text, collect_paths, ignore_for
+from iamlint.analyze import Options, analyze_paths, analyze_text, collect_paths, ignore_for, ignore_map
 from iamlint.model import CRITICAL, INFO, Loc, make_finding
 
 
@@ -112,6 +112,40 @@ def test_ignore_file_is_applied_when_scanning(tmp_path, monkeypatch):
     report = analyze_paths(["p.json"])
     assert "IAM001" not in report.rules_fired()
     assert report.suppressed >= 1
+
+
+def test_ignore_file_scope_does_not_leak_to_other_files(tmp_path, monkeypatch):
+    """`lab/*.json IAM001` exempts the lab file only.
+
+    The old implementation folded every matched rule into one global set, so
+    a lab exemption silently hid IAM001 in production policies too.
+    """
+    (tmp_path / ".iamlint-ignore").write_text("lab/*.json IAM001\n", encoding="utf-8")
+    (tmp_path / "lab").mkdir()
+    broken = doc(statement(Sid="Admin", Action="*", Resource="*"))
+    (tmp_path / "lab" / "bad.json").write_text(broken, encoding="utf-8")
+    (tmp_path / "prod.json").write_text(broken, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    lab = analyze_paths(["lab/bad.json"])
+    prod = analyze_paths(["prod.json"])
+    assert "IAM001" not in lab.rules_fired()
+    assert "IAM001" in prod.rules_fired()
+
+    both = analyze_paths(["lab/bad.json", "prod.json"])
+    iam001_files = {f.file.replace("\\", "/") for f in both.findings if f.rule == "IAM001"}
+    assert any(p.endswith("prod.json") for p in iam001_files), iam001_files
+    assert not any(p.endswith("lab/bad.json") for p in iam001_files), iam001_files
+
+
+def test_ignore_map_is_keyed_by_file(tmp_path, monkeypatch):
+    (tmp_path / ".iamlint-ignore").write_text(
+        "lab/*.json IAM001,IAM003\nother.json IAM071\n", encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+    mapping = ignore_map(["lab/a.json", "prod.json"])
+    assert mapping == {"lab/a.json": {"IAM001", "IAM003"}}
+    assert ignore_for(["lab/a.json", "prod.json"]) == {"IAM001", "IAM003"}
 
 
 def test_analyze_paths_reads_files_and_directories(tmp_path):
