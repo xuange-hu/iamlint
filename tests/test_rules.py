@@ -319,3 +319,15 @@ def test_iam051_only_for_wildcard_operators():
     equals = doc(statement(Sid="S", Action="s3:GetObject", Resource="*",
                            Condition={"StringEquals": {"aws:PrincipalTag/team": "*"}}))
     assert "IAM051" not in scan(equals).rules_fired()
+
+
+def test_iam010_only_for_minting_actions_not_reads():
+    """`iam:*AccessKey*` also matched List/Get/Delete; only Create/Update
+    actually mint or rotate a key."""
+    def fires(action):
+        return "IAM010" in scan(doc(statement(Sid="S", Action=action, Resource="*"))).rules_fired()
+    assert fires("iam:CreateAccessKey")
+    assert fires("iam:UpdateAccessKey")
+    assert not fires("iam:ListAccessKeys")
+    assert not fires("iam:GetAccessKeyLastUsed")
+    assert not fires("iam:DeleteAccessKey")

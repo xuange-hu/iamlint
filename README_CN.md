@@ -1,7 +1,7 @@
 # iamlint
 
 [![CI](https://github.com/xuange-hu/iamlint/actions/workflows/ci.yml/badge.svg)](https://github.com/xuange-hu/iamlint/actions/workflows/ci.yml)
-[![tests](https://img.shields.io/badge/tests-303%20passing-brightgreen)](https://github.com/xuange-hu/iamlint/actions/workflows/ci.yml)
+[![tests](https://img.shields.io/badge/tests-304%20passing-brightgreen)](https://github.com/xuange-hu/iamlint/actions/workflows/ci.yml)
 [![python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)](https://www.python.org/)
 [![dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen)](https://github.com/xuange-hu/iamlint/blob/main/pyproject.toml)
 

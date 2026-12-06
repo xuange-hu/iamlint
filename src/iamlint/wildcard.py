@@ -156,7 +156,11 @@ PRIMITIVES: tuple[Primitive, ...] = (
     Primitive(
         key="create_access_key",
         rule="IAM010",
-        patterns=("iam:CreateAccessKey", "iam:*AccessKey*"),
+        # Only the actions that actually *mint/rotate* a key. The old
+        # `iam:*AccessKey*` glob also matched read/delete actions
+        # (ListAccessKeys, GetAccessKeyLastUsed, DeleteAccessKey), reporting
+        # them as "can mint another identity's access key".
+        patterns=("iam:CreateAccessKey", "iam:UpdateAccessKey"),
         title="can mint another identity's access key",
         why="CreateAccessKey on a user or role other than your own is a credential-theft primitive.",
     ),
