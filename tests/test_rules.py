@@ -274,3 +274,28 @@ def test_demo_trigger_is_valid_json_when_it_parses():
         if rid in ("IAM073", "IAM074"):
             continue  # these two are the syntax-error cases
         json.loads(text)
+
+
+def test_iam041_externalid_is_case_insensitive():
+    """IAM condition keys are case-insensitive; STS:ExternalId guards the same
+    confused-deputy hole as sts:ExternalId and must not be reported."""
+    text = doc(
+        statement(
+            Sid="S",
+            Principal={"AWS": "111122223333"},
+            Action="sts:AssumeRole",
+            Condition={"StringEquals": {"STS:ExternalID": "per-partner"}},
+        )
+    )
+    assert "IAM041" not in scan(text).rules_fired()
+
+
+def test_iam054_null_false_is_a_guard_not_a_hole():
+    """Null "false" asserts the key is PRESENT (a guard); only Null "true"
+    (assert absence) is the risk this rule describes."""
+    present = doc(statement(Sid="S", Action="s3:GetObject", Resource="*",
+                            Condition={"Null": {"aws:PrincipalTag/team": "false"}}))
+    assert "IAM054" not in scan(present).rules_fired()
+    absent = doc(statement(Sid="S", Action="s3:GetObject", Resource="*",
+                           Condition={"Null": {"aws:PrincipalTag/team": "true"}}))
+    assert "IAM054" in scan(absent).rules_fired()

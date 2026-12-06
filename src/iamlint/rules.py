@@ -422,6 +422,10 @@ def _trust_rules(policy: Policy, stmt: Statement) -> list[Finding]:
 
     assume = any(matches("sts:AssumeRole", a.raw) for a in stmt.actions)
     condition_keys = {k for op in stmt.conditions for k in stmt.conditions[op]}
+    # IAM condition keys are case-insensitive (`sts:ExternalId` == `STS:externalid`).
+    # Comparing the raw set meant a correctly-constrained policy written with a
+    # different casing was reported as missing the ExternalId guard.
+    condition_keys_lower = {k.lower() for k in condition_keys}
     own_account = _own_account(policy)
 
     for principal in stmt.principals:
@@ -442,7 +446,11 @@ def _trust_rules(policy: Policy, stmt: Statement) -> list[Finding]:
             )
             continue
         if principal.kind == "Federated":
-            pinned = any(k in {"sub", "aud"} or k.endswith((":sub", ":aud")) for k in condition_keys)
+            # OIDC claim keys are case-insensitive too (`OIDC:Sub` == `oidc:sub`).
+            pinned = any(
+                k.lower() in {"sub", "aud"} or k.lower().endswith((":sub", ":aud"))
+                for k in condition_keys
+            )
             if not pinned:
                 out.append(
                     make_finding(
@@ -482,7 +490,7 @@ def _trust_rules(policy: Policy, stmt: Statement) -> list[Finding]:
         # the confused-deputy finding.
         principal_account = arn_account(value) if value.startswith("arn:") else (value if value.isdigit() else "")
         is_external = bool(principal_account) and (own_account is None or principal_account != own_account)
-        if assume and is_external and "sts:ExternalId" not in condition_keys:
+        if assume and is_external and "sts:externalid" not in condition_keys_lower:
             out.append(
                 make_finding(
                     rule="IAM041",
@@ -583,7 +591,12 @@ def _condition_rules(policy: Policy, stmt: Statement) -> list[Finding]:
                         ref=CONDITION_REF,
                     )
                 )
-            if operator.lower() == "null":
+            # Null semantics: value "true" asserts the key is ABSENT (the hole
+            # this rule is about -- whoever omits the tag satisfies it), while
+            # "false" asserts the key is PRESENT, which is a guard, not a hole.
+            # The old code fired on any Null regardless of direction, so a
+            # `Null: {"sts:ExternalId": "false"}` guard was reported as risky.
+            if operator.lower() == "null" and any(str(v).lower() == "true" for v in values):
                 out.append(
                     make_finding(
                         rule="IAM054",
