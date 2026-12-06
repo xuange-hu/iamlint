@@ -308,3 +308,14 @@ def test_iam062_ignores_getcalleridentity_on_star():
     assert "IAM062" not in scan(harmless).rules_fired()
     real = doc(statement(Sid="S", Action="secretsmanager:GetSecretValue", Resource="*"))
     assert "IAM062" in scan(real).rules_fired()
+
+
+def test_iam051_only_for_wildcard_operators():
+    """A literal '*' under StringEquals is matched exactly, not as a wildcard;
+    only the *Like* operators interpret it as one."""
+    like = doc(statement(Sid="S", Action="s3:GetObject", Resource="*",
+                         Condition={"StringLike": {"aws:PrincipalTag/team": "*"}}))
+    assert "IAM051" in scan(like).rules_fired()
+    equals = doc(statement(Sid="S", Action="s3:GetObject", Resource="*",
+                           Condition={"StringEquals": {"aws:PrincipalTag/team": "*"}}))
+    assert "IAM051" not in scan(equals).rules_fired()

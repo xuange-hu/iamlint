@@ -574,7 +574,14 @@ def _condition_rules(policy: Policy, stmt: Statement) -> list[Finding]:
                         ref=CONDITION_REF,
                     )
                 )
-            if any("*" in str(v) or "?" in str(v) for v in values):
+            # Only the *Like* operators treat `*`/`?` as wildcards. Under
+            # StringEquals / StringNotEquals / ArnEquals the value is matched
+            # literally, so a literal "*" there is not an over-broad pattern.
+            wildcard_operator = operator.lower() in (
+                "stringlike", "stringnotlike", "arnlike", "arnnotlike", "foranyvalue:stringlike",
+                "forallvalues:stringlike",
+            )
+            if wildcard_operator and any("*" in str(v) or "?" in str(v) for v in values):
                 out.append(
                     make_finding(
                         rule="IAM051",
