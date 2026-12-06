@@ -150,3 +150,23 @@ def test_lowercase_keys_are_accepted():
     policy = parse_policy(text)
     assert policy.version == "2012-10-17"
     assert policy.statements[0].actions[0].raw == "s3:GetObject"
+
+
+def test_parse_file_turns_bad_encoding_into_a_parse_error(tmp_path):
+    """A GBK/latin-1 file must not raise UnicodeDecodeError out of the CLI;
+    it becomes a parse_error on the Policy."""
+    from iamlint.parse import parse_file
+    bad = tmp_path / "gbk.json"
+    bad.write_bytes(b"\xff\xfe\x00not utf-8")
+    policy = parse_file(str(bad))
+    assert policy.parse_error and "UTF-8" in policy.parse_error
+    assert policy.statements == []
+
+
+def test_parse_file_strips_utf8_bom(tmp_path):
+    from iamlint.parse import parse_file
+    p = tmp_path / "bom.json"
+    p.write_bytes(b"\xef\xbb\xbf" + doc(statement(Action="s3:GetObject", Resource="arn:aws:s3:::b/*")).encode())
+    policy = parse_file(str(p))
+    assert policy.parse_error is None
+    assert policy.statements

@@ -213,8 +213,27 @@ def parse_policy(text: str, path: str = "<text>") -> Policy:
 
 
 def parse_file(path: str) -> Policy:
-    with open(path, encoding="utf-8") as fh:
-        text = fh.read()
+    """Read and parse one file, never raising for content errors.
+
+    A GBK/latin-1 policy (common on Windows-authored docs) used to raise
+    UnicodeDecodeError straight out of the CLI, breaking the "never raises"
+    contract. Undecodable bytes become a parse_error on the Policy instead.
+    """
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        return Policy(
+            path=path,
+            text="",
+            root=None,
+            statements=[],
+            kind="unknown",
+            parse_error=f"file is not valid UTF-8 ({exc.reason} at byte {exc.start})",
+            error_line=1,
+            error_col=1,
+        )
     return parse_policy(text, path)
 
 
