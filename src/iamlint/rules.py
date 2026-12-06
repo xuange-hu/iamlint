@@ -206,6 +206,17 @@ def _saw(field: str, values: list[str]) -> str:
     return f'{field} = [{shown}]' if len(values) != 1 else f"{field} = {values[0]!r}"
 
 
+# Actions that read no secret yet must use Resource "*" (the only valid
+# resource), so a '*' binding on them is not over-broad access.
+_HARMLESS_STAR_READS = frozenset({
+    "sts:getcalleridentity",
+})
+
+
+def _is_harmless_star_read(action: str) -> bool:
+    return action.lower() in _HARMLESS_STAR_READS
+
+
 def _loc_of(values: list, fallback: Loc) -> Loc:
     return values[0].loc if values else fallback
 
@@ -656,6 +667,10 @@ def _resource_rules(policy: Policy, stmt: Statement) -> list[Finding]:
         raw = resource.raw
         if raw == "*":
             sensitive = [a for a in stmt.actions if service_of(a.raw) in SENSITIVE_SERVICES]
+            # sts:GetCallerIdentity only returns the caller's OWN identity and
+            # requires Resource "*" (there is no narrower resource) -- it reads
+            # no secret, so '*' on it is not the breadth this rule is about.
+            sensitive = [a for a in sensitive if not _is_harmless_star_read(a.raw)]
             # A write on '*' already produced IAM003. This rule owns the other
             # half of the problem: reading every secret in the account is a
             # breach without anybody writing anything.

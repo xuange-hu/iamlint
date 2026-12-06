@@ -299,3 +299,12 @@ def test_iam054_null_false_is_a_guard_not_a_hole():
     absent = doc(statement(Sid="S", Action="s3:GetObject", Resource="*",
                            Condition={"Null": {"aws:PrincipalTag/team": "true"}}))
     assert "IAM054" in scan(absent).rules_fired()
+
+
+def test_iam062_ignores_getcalleridentity_on_star():
+    """sts:GetCallerIdentity returns only the caller's own identity and must
+    use Resource '*'; it reads no secret, so '*' there is not over-broad."""
+    harmless = doc(statement(Sid="S", Action="sts:GetCallerIdentity", Resource="*"))
+    assert "IAM062" not in scan(harmless).rules_fired()
+    real = doc(statement(Sid="S", Action="secretsmanager:GetSecretValue", Resource="*"))
+    assert "IAM062" in scan(real).rules_fired()
