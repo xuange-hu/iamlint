@@ -66,8 +66,13 @@ principal: what matters is the union of what is attached to it.
 
 ## Run it in three steps
 
+> **Not on PyPI yet.** The commands below install the `v1` tag straight from
+> git; the name on PyPI is reserved but nothing is published there. `pip
+> install iamlint` would 404 today.
+
 ```bash
-pip install iamlint          # or: pipx install iamlint
+pip install "iamlint @ git+https://github.com/xuange-hu/iamlint@v1"
+pipx install "git+https://github.com/xuange-hu/iamlint@v1"
 iamlint ./policies           # 1. point it at a file or a directory
 iamlint demo                 # 2. see every rule fire, no AWS account needed
 iamlint lab --out ./iam-lab  # 3. six exercises, each broken in one way
@@ -99,7 +104,7 @@ In a workflow:
 ```yaml
 - name: IAM policy audit
   run: |
-    pip install iamlint
+    pip install "iamlint @ git+https://github.com/xuange-hu/iamlint@v1"
     iamlint policies/ --sarif iamlint.sarif --fail-on high
 - name: Upload
   uses: github/codeql-action/upload-sarif@v3
@@ -132,7 +137,7 @@ Run `iamlint rules` for the full list with severities, or
 - **The lab ships with it.** `iamlint lab` writes six policies that are broken
   in the exact ways real reviews miss, and `--check` proves the tool still
   catches them.
-- **MCP server.** `pip install "iamlint[mcp]"` gives Claude Code / Cursor /
+- **MCP server.** `pip install "iamlint[mcp] @ git+https://github.com/xuange-hu/iamlint@v1"` gives Claude Code / Cursor /
   Cline six tools (`iamlint_scan_text`, `iamlint_scan_path`,
   `iamlint_privilege_paths`, `iamlint_rules`, `iamlint_explain`, `iamlint_demo`).
 - **SARIF 2.1.0** with rule metadata generated from the rule table, so findings
@@ -141,8 +146,8 @@ Run `iamlint rules` for the full list with severities, or
 ## Install
 
 ```bash
-pip install iamlint                        # zero dependencies
-pip install "iamlint[mcp]"                 # + the MCP server
+pip install "iamlint @ git+https://github.com/xuange-hu/iamlint@v1"  # zero dependencies
+pip install "iamlint[mcp] @ git+https://github.com/xuange-hu/iamlint@v1"  # + the MCP server
 pip install "git+https://github.com/xuange-hu/iamlint.git"   # straight from main
 ```
 

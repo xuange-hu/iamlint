@@ -58,8 +58,12 @@ AssumeRole、改密码 + 写策略、拆权限边界 + 写策略。
 
 ## 三步跑通
 
+> **PyPI 上还没有发布。** 下面的命令直接从 git 装 `v1` 标签；PyPI 名字已占位，
+> 现在 `pip install iamlint` 会 404。
+
 ```bash
-pip install iamlint          # 或：pipx install iamlint
+pip install "iamlint @ git+https://github.com/xuange-hu/iamlint@v1"
+pipx install "git+https://github.com/xuange-hu/iamlint@v1"
 iamlint ./policies           # 1. 指向一个文件或目录
 iamlint demo                 # 2. 看全部 49 条规则触发，不需要 AWS 账号
 iamlint lab --out ./iam-lab  # 3. 六个练习，每个只坏在一处
@@ -91,7 +95,7 @@ CI 里这样用：
 ```yaml
 - name: IAM 策略审计
   run: |
-    pip install iamlint
+    pip install "iamlint @ git+https://github.com/xuange-hu/iamlint@v1"
     iamlint policies/ --sarif iamlint.sarif --fail-on high
 - name: 上传
   uses: github/codeql-action/upload-sarif@v3
@@ -121,7 +125,7 @@ CI 里这样用：
   结论，活在两条 statement **之间**。
 - **自带实验场**。`iamlint lab` 写出六个按真实评审最容易漏的方式写坏的策略，
   并验证工具确实抓得到。
-- **MCP server**。`pip install "iamlint[mcp]"` 后 Claude Code / Cursor / Cline
+- **MCP server**。`pip install "iamlint[mcp] @ git+https://github.com/xuange-hu/iamlint@v1"` 后 Claude Code / Cursor / Cline
   可以直接调六个工具（`iamlint_scan_text`、`iamlint_scan_path`、
   `iamlint_privilege_paths`、`iamlint_rules`、`iamlint_explain`、`iamlint_demo`）。
 - **SARIF 2.1.0**，规则元数据由规则表生成，结论能直接落到 PR 里。
@@ -129,8 +133,8 @@ CI 里这样用：
 ## 安装
 
 ```bash
-pip install iamlint                        # 零依赖
-pip install "iamlint[mcp]"                 # 带 MCP server
+pip install "iamlint @ git+https://github.com/xuange-hu/iamlint@v1"  # 零依赖
+pip install "iamlint[mcp] @ git+https://github.com/xuange-hu/iamlint@v1"  # 带 MCP server
 pip install "git+https://github.com/xuange-hu/iamlint.git"   # 直接装 main
 ```
 
@@ -150,3 +154,5 @@ Python 3.10+。运行时不需要 AWS 账号、不需要凭证、不联网。
 > 上面的 git 安装方式即可；一旦项目注册完成，`pip install iamlint` 立刻可用。
 
 MIT 许可。
+
+```
