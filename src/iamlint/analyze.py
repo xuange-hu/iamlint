@@ -182,7 +182,9 @@ def analyze_policies(policies: list[Policy], options: Options | None = None) -> 
         if not opts.kept(finding):
             report.suppressed += 1
             continue
-        key = (finding.rule, finding.file, finding.line, finding.col, finding.pointer)
+        # 图 finding 的 partner 是判定内容的一部分：同一首语句配不同伙伴
+        # 是两条不同的升级链，去重键必须带上 partner，否则第二条被静默吞掉。
+        key = (finding.rule, finding.file, finding.line, finding.col, finding.pointer, finding.partner)
         if key in seen:
             report.suppressed += 1
             continue

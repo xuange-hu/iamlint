@@ -431,7 +431,9 @@ def _trust_rules(policy: Policy, stmt: Statement) -> list[Finding]:
             )
         )
 
-    assume = any(matches("sts:AssumeRole", a.raw) for a in stmt.actions)
+    # 单向 matches 认不出 "sts:AssumeRole*" 这类带通配的 AssumeRole 动作，
+    # 信任策略写成通配形式时 IAM041/IAM043 整体漏报。与 IAM008 同口径改双向 covers。
+    assume = any(covers(a.raw, "sts:AssumeRole") for a in stmt.actions)
     condition_keys = {k for op in stmt.conditions for k in stmt.conditions[op]}
     # IAM condition keys are case-insensitive (`sts:ExternalId` == `STS:externalid`).
     # Comparing the raw set meant a correctly-constrained policy written with a
