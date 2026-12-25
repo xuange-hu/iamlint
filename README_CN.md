@@ -144,7 +144,7 @@ pip install "git+https://github.com/xuange-hu/iamlint.git"   # 直接装 main
 git clone https://github.com/xuange-hu/iamlint
 cd iamlint
 pip install -e .
-pip install pytest && python -m pytest -q      # 295 tests
+pip install pytest && python -m pytest -q      # 304 tests
 ```
 
 Python 3.10+。运行时不需要 AWS 账号、不需要凭证、不联网。

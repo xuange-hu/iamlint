@@ -158,7 +158,7 @@ From source:
 git clone https://github.com/xuange-hu/iamlint
 cd iamlint
 pip install -e .
-pip install pytest && python -m pytest -q      # 295 tests
+pip install pytest && python -m pytest -q      # 304 tests
 ```
 
 Requires Python 3.10+. No AWS account, no credentials, no network at runtime.
