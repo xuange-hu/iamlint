@@ -154,3 +154,9 @@ def test_directory_is_walked(tmp_path, capsys):
     (tmp_path / "policies" / "a.json").write_text(doc(statement(Sid="Admin", Action="*", Resource="*")), encoding="utf-8")
     assert main([str(tmp_path)]) == EXIT_FINDINGS
     capsys.readouterr()
+
+
+def test_unwritable_sarif_path_is_an_io_error(policy_file, tmp_path, capsys):
+    target = str(tmp_path / "missing-dir" / "out.sarif")
+    assert main([policy_file, "--sarif", target, "--quiet"]) == EXIT_ERROR
+    assert "cannot write SARIF" in capsys.readouterr().err

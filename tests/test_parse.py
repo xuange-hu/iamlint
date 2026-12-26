@@ -170,3 +170,11 @@ def test_parse_file_strips_utf8_bom(tmp_path):
     policy = parse_file(str(p))
     assert policy.parse_error is None
     assert policy.statements
+
+
+def test_deeply_nested_document_becomes_a_parse_error():
+    """parse_policy never raises for content: deep nesting lands on the Policy."""
+    text = '{"a":' * 400 + "1" + "}" * 400
+    policy = parse_policy(text)
+    assert policy.ok is False
+    assert "nesting" in policy.parse_error

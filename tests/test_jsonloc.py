@@ -191,6 +191,19 @@ def test_lone_high_surrogate_stays_lone_like_json_loads():
     assert loads(text).value == json.loads(text)
 
 
+def test_deep_nesting_is_a_json_error_not_a_recursion_error():
+    # Regression: unbounded recursion let RecursionError escape the parser and
+    # crash the whole scan on a hostile/generated document.
+    with pytest.raises(JsonError) as exc:
+        loads("[" * 400 + "]" * 400)
+    assert "nesting" in exc.value.message
+
+
+def test_moderate_nesting_still_parses():
+    node = loads('{"a":' * 20 + "1" + "}" * 20)
+    assert node.is_object()
+
+
 # -- number grammar (RFC 8259, what AWS also rejects) ----------------
 
 

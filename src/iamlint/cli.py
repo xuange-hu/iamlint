@@ -102,8 +102,12 @@ def cmd_scan(args: argparse.Namespace) -> int:
         report = analyze_paths(args.paths, _options_from(args))
 
     if args.sarif:
-        with open(args.sarif, "w", encoding="utf-8") as fh:
-            fh.write(render_sarif(report))
+        try:
+            with open(args.sarif, "w", encoding="utf-8") as fh:
+                fh.write(render_sarif(report))
+        except OSError as exc:
+            print(f"iamlint: cannot write SARIF to {args.sarif}: {exc}", file=sys.stderr)
+            return EXIT_ERROR
     if not args.quiet:
         if args.json:
             print(render_json(report))

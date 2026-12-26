@@ -29,6 +29,12 @@ from typing import Any
 # them too) and must not parse as 1 and 5.0.
 _JSON_NUMBER = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?\Z")
 
+# The descent parser recurses once per nesting level, so a hostile or generated
+# document could exhaust the Python stack and escape as a RecursionError. A
+# ceiling turns that into a located JsonError, which the caller records as a
+# parse error instead of crashing the scan.
+_MAX_DEPTH = 100
+
 
 class JsonError(Exception):
     """A syntax-level problem, carrying the byte address of the offending token."""
@@ -116,6 +122,7 @@ class _Parser:
         self.text = text
         self.i = 0
         self.n = len(text)
+        self.depth = 0
         self._starts = [0]
         for idx, ch in enumerate(text):  # line-start table, built once
             if ch == "\n":
@@ -167,24 +174,30 @@ class _Parser:
         return node
 
     def value(self, path: str) -> Node:
-        ch = self.peek()
-        if ch == "{":
-            return self.obj(path)
-        if ch == "[":
-            return self.arr(path)
-        if ch == '"':
-            return self.string(path)
-        if ch == "'":
-            raise self.fail("single-quoted strings are not valid JSON")
-        if ch == "t":
-            return self.literal("true", True, path)
-        if ch == "f":
-            return self.literal("false", False, path)
-        if ch == "n":
-            return self.literal("null", None, path)
-        if ch == "-" or ch.isdigit():
-            return self.number(path)
-        raise self.fail("unexpected character")
+        if self.depth >= _MAX_DEPTH:
+            raise self.fail(f"nesting exceeds {_MAX_DEPTH} levels")
+        self.depth += 1
+        try:
+            ch = self.peek()
+            if ch == "{":
+                return self.obj(path)
+            if ch == "[":
+                return self.arr(path)
+            if ch == '"':
+                return self.string(path)
+            if ch == "'":
+                raise self.fail("single-quoted strings are not valid JSON")
+            if ch == "t":
+                return self.literal("true", True, path)
+            if ch == "f":
+                return self.literal("false", False, path)
+            if ch == "n":
+                return self.literal("null", None, path)
+            if ch == "-" or ch.isdigit():
+                return self.number(path)
+            raise self.fail("unexpected character")
+        finally:
+            self.depth -= 1
 
     def literal(self, word: str, val: Any, path: str) -> Node:
         line, col = self.line_col(self.i)

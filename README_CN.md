@@ -1,7 +1,7 @@
 # iamlint
 
 [![CI](https://github.com/xuange-hu/iamlint/actions/workflows/ci.yml/badge.svg)](https://github.com/xuange-hu/iamlint/actions/workflows/ci.yml)
-[![tests](https://img.shields.io/badge/tests-304%20passing-brightgreen)](https://github.com/xuange-hu/iamlint/actions/workflows/ci.yml)
+[![tests](https://img.shields.io/badge/tests-308%20passing-brightgreen)](https://github.com/xuange-hu/iamlint/actions/workflows/ci.yml)
 [![python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)](https://www.python.org/)
 [![dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen)](https://github.com/xuange-hu/iamlint/blob/main/pyproject.toml)
 
@@ -144,7 +144,7 @@ pip install "git+https://github.com/xuange-hu/iamlint.git"   # 直接装 main
 git clone https://github.com/xuange-hu/iamlint
 cd iamlint
 pip install -e .
-pip install pytest && python -m pytest -q      # 304 tests
+pip install pytest && python -m pytest -q      # 308 tests
 ```
 
 Python 3.10+。运行时不需要 AWS 账号、不需要凭证、不联网。
