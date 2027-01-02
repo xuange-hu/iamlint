@@ -7,10 +7,8 @@
 [![dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen)](https://github.com/xuange-hu/iamlint/blob/main/pyproject.toml)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Audit AWS IAM policies with the line, column and bytes that prove each finding.**
-
-49 rules, zero dependencies, a second pass that reads your statements *together*
-instead of one at a time, and a lab you can run without an AWS account.
+**30-second pitch (copy-paste)**
+Audit AWS IAM policies with the line, column and bytes that prove each finding. 49 rules, zero dependencies, a second pass that reads your statements together instead of one at a time, and a lab you can run without an AWS account.
 
 ```console
 $ iamlint policies/
